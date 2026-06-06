@@ -1,0 +1,6 @@
+venv/
+models/*.pkl
+.ipynb_checkpoints/git rm --cached -r notebooks/.ipynb_checkpointsmodels/*.pkl
+.ipynb_checkpoints/
+venv/
+models/*.pkl
