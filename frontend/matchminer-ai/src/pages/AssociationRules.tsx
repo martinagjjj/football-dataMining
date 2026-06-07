@@ -1,26 +1,29 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Search, Info, ArrowRight, TrendingUp, ScatterChart as ScatterIcon } from 'lucide-react';
 import { ResponsiveContainer, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ZAxis } from 'recharts';
+import axios from 'axios';
 import type { AssociationRule } from '../types';
-
-// Mock Data
-const MOCK_RULES: AssociationRule[] = [
-  { antecedents: 'High Scoring Match, Home Team Strength > 80', consequents: 'Home Win', support: 0.15, confidence: 0.82, lift: 1.45 },
-  { antecedents: 'Neutral Venue', consequents: 'Draw', support: 0.08, confidence: 0.45, lift: 1.82 },
-  { antecedents: 'Away Team Strength < 60', consequents: 'Clean Sheet (Home)', support: 0.12, confidence: 0.65, lift: 1.25 },
-  { antecedents: 'Tournament = Friendly', consequents: 'Under 2.5 Goals', support: 0.22, confidence: 0.58, lift: 1.15 },
-  { antecedents: 'Tournament = World Cup, Knockout Stage', consequents: 'Draw at Half Time', support: 0.05, confidence: 0.55, lift: 1.68 },
-  { antecedents: 'Home Team Red Card', consequents: 'Away Win', support: 0.03, confidence: 0.72, lift: 2.15 },
-  { antecedents: 'Goal Scored Before 15m', consequents: 'Over 2.5 Goals', support: 0.18, confidence: 0.68, lift: 1.35 },
-];
 
 export function AssociationRules() {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortConfig, setSortConfig] = useState<{key: keyof AssociationRule, direction: 'asc'|'desc'}>({ key: 'lift', direction: 'desc' });
+  const [rules, setRules] = useState<AssociationRule[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    axios.get('http://127.0.0.1:5000/association-rules')
+      .then(response => {
+        setRules(response.data.association_rules || []);
+        setError(null);
+      })
+      .catch(() => {
+        setError('Failed to fetch association rules. The analytics server might be down.');
+      });
+  }, []);
 
   const filteredRules = useMemo(() => {
-    return MOCK_RULES.filter(rule => 
+    return rules.filter(rule => 
       rule.antecedents.toLowerCase().includes(searchTerm.toLowerCase()) || 
       rule.consequents.toLowerCase().includes(searchTerm.toLowerCase())
     ).sort((a, b) => {
@@ -30,7 +33,11 @@ export function AssociationRules() {
       if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [searchTerm, sortConfig]);
+  }, [rules, searchTerm, sortConfig]);
+
+  const homeAdvantageRule = rules.find(rule => rule.antecedents.includes('home_advantage')) || rules[0];
+  const highScoringRule = rules.find(rule => rule.antecedents.includes('high_scoring')) || rules[1];
+  const neutralVenueRule = rules.find(rule => rule.antecedents.includes('neutral_venue')) || rules[2];
 
   const handleSort = (key: keyof AssociationRule) => {
     setSortConfig({
@@ -55,7 +62,7 @@ export function AssociationRules() {
             </div>
             <h3 className="font-display font-semibold text-text-primary">Home Advantage</h3>
           </div>
-          <p className="text-sm text-text-secondary">Strong statistical evidence indicates that playing at a home venue significantly increases win probability, especially when combined with a ranking margin &gt; 10.</p>
+          <p className="text-sm text-text-secondary">{homeAdvantageRule?.explanation || 'Loading mined association rule...'}</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="rounded-2xl border border-brand-accent bg-brand-card p-6 shadow-lg shadow-brand-blue/5">
@@ -65,7 +72,7 @@ export function AssociationRules() {
             </div>
             <h3 className="font-display font-semibold text-text-primary">High Scoring Matches</h3>
           </div>
-          <p className="text-sm text-text-secondary">Matches that experience an early goal (before 15 mins) have a 68% confidence of resulting in Over 2.5 total goals by full-time.</p>
+          <p className="text-sm text-text-secondary">{highScoringRule?.explanation || 'Loading mined association rule...'}</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="rounded-2xl border border-brand-accent bg-brand-card p-6 shadow-lg shadow-text-muted/5">
@@ -75,7 +82,7 @@ export function AssociationRules() {
             </div>
             <h3 className="font-display font-semibold text-text-primary">Neutral Venues</h3>
           </div>
-          <p className="text-sm text-text-secondary">Neutral venues severely inflate the probability of a Draw, achieving a high lift of 1.82 compared to standard home/away fixtures.</p>
+          <p className="text-sm text-text-secondary">{neutralVenueRule?.explanation || 'Loading mined association rule...'}</p>
         </motion.div>
       </div>
 
@@ -99,7 +106,7 @@ export function AssociationRules() {
                   contentStyle={{ backgroundColor: 'var(--theme-card)', borderColor: 'var(--theme-border)', borderRadius: '12px' }}
                   itemStyle={{ color: 'var(--theme-green)' }}
                 />
-                <Scatter data={MOCK_RULES} fill="var(--theme-green)" fillOpacity={0.7} />
+                <Scatter data={rules} fill="var(--theme-green)" fillOpacity={0.7} />
               </ScatterChart>
             </ResponsiveContainer>
           </div>
@@ -123,6 +130,11 @@ export function AssociationRules() {
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
             </div>
           </div>
+          {error && (
+            <div className="px-4 py-3 text-sm text-red-400 border-b border-red-500/20 bg-red-500/10">
+              {error}
+            </div>
+          )}
           
           <div className="flex-1 overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">
