@@ -1,1 +1,0 @@
-this is where we get the results of the test set, and we can also do some analysis on the results, such as confusion matrix, classification report, etc.

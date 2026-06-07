@@ -17,6 +17,14 @@ export function MatchPrediction() {
     tournament: 'Friendly'
   });
 
+  const getBackendTournament = (tournament: string) => {
+    if (tournament.startsWith('World Cup 2026') || tournament === 'World Cup') {
+      return 'FIFA World Cup';
+    }
+
+    return tournament;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -25,8 +33,24 @@ export function MatchPrediction() {
 
     try {
       await new Promise(r => setTimeout(r, 1200));
-      const response = await axios.post('/api/predict', formData);
-      setResult(response.data);
+      const response = await axios.post('http://127.0.0.1:5000/predict', {
+        home_team: formData.home_team,
+        away_team: formData.away_team,
+        tournament: getBackendTournament(formData.tournament),
+        neutral: formData.neutral,
+        year: 2026,
+        month: 6,
+      });
+      const probabilities = response.data.probabilities || {};
+      const confidence = probabilities[response.data.prediction] ?? Math.max(...Object.values(probabilities).map(Number), 0);
+
+      setResult({
+        prediction: response.data.prediction,
+        confidence,
+        model: 'Random Forest',
+        team_profiles: response.data.team_profiles,
+        head_to_head: response.data.head_to_head,
+      });
     } catch (err) {
       setError('Failed to fetch prediction. The analytics server might be down.');
     } finally {
@@ -34,17 +58,16 @@ export function MatchPrediction() {
     }
   };
 
-  const getTeamStats = (home: string, away: string) => {
-    // Generate semi-deterministic mock stats based on team names lengths
-    const h = home.length * 12 % 100;
-    const a = away.length * 15 % 100;
-    
+  const getTeamStats = () => {
+    const home = result?.team_profiles?.home_team;
+    const away = result?.team_profiles?.away_team;
+
     return [
-      { subject: 'Attack', A: 40 + h/2, B: 40 + a/2, fullMark: 100 },
-      { subject: 'Defense', A: 30 + a/2, B: 40 + h/2, fullMark: 100 },
-      { subject: 'Midfield', A: 50 + (h+a)%30, B: 50 + Math.abs(h-a), fullMark: 100 },
-      { subject: 'Form', A: 60 + h/3, B: 40 + a/2, fullMark: 100 },
-      { subject: 'Tactics', A: Math.max(70, h), B: Math.max(65, a), fullMark: 100 },
+      { subject: 'Attack', A: home?.attack ?? 0, B: away?.attack ?? 0, fullMark: 100 },
+      { subject: 'Defense', A: home?.defense ?? 0, B: away?.defense ?? 0, fullMark: 100 },
+      { subject: 'Midfield', A: home?.midfield ?? 0, B: away?.midfield ?? 0, fullMark: 100 },
+      { subject: 'Form', A: home?.form ?? 0, B: away?.form ?? 0, fullMark: 100 },
+      { subject: 'Tactics', A: home?.tactics ?? 0, B: away?.tactics ?? 0, fullMark: 100 },
     ];
   };
 
@@ -248,7 +271,7 @@ export function MatchPrediction() {
                   {/* Team Comparison Radar */}
                   <div className="mt-auto h-64 w-full bg-brand-bg/50 rounded-xl border border-brand-accent p-2">
                     <ResponsiveContainer width="100%" height="100%">
-                      <RadarChart cx="50%" cy="50%" outerRadius="70%" data={getTeamStats(formData.home_team || 'Home', formData.away_team || 'Away')}>
+                      <RadarChart cx="50%" cy="50%" outerRadius="70%" data={getTeamStats()}>
                         <PolarGrid stroke="#334155" />
                         <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 12 }} />
                         <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
@@ -288,34 +311,34 @@ export function MatchPrediction() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="col-span-1 md:col-span-1 rounded-xl border border-brand-accent bg-brand-bg p-6 flex flex-col justify-center items-center">
                 <div className="text-text-muted text-sm font-medium uppercase tracking-wider mb-2">Total Matches</div>
-                <div className="font-display text-4xl font-bold text-text-primary">{(formData.home_team.length + formData.away_team.length) * 2 + 5}</div>
+                <div className="font-display text-4xl font-bold text-text-primary">{result.head_to_head?.total_matches ?? 0}</div>
               </div>
 
               <div className="col-span-1 md:col-span-3 grid grid-cols-3 gap-4">
                 <div className="rounded-xl border border-brand-accent bg-brand-card shadow-sm p-4 text-center border-t-4 border-t-brand-green">
                   <div className="text-sm text-brand-green font-bold mb-1 truncate">{formData.home_team || 'Home'} Wins</div>
-                  <div className="text-3xl font-bold text-text-primary font-mono">{formData.home_team.length + 3}</div>
+                  <div className="text-3xl font-bold text-text-primary font-mono">{result.head_to_head?.home_team_wins ?? 0}</div>
                 </div>
                 
                 <div className="rounded-xl border border-brand-accent bg-brand-card shadow-sm p-4 text-center border-t-4 border-t-text-muted">
                   <div className="text-sm text-text-muted font-bold mb-1">Draws</div>
-                  <div className="text-3xl font-bold text-text-primary font-mono">{Math.abs(formData.home_team.length - formData.away_team.length) + 1}</div>
+                  <div className="text-3xl font-bold text-text-primary font-mono">{result.head_to_head?.draws ?? 0}</div>
                 </div>
 
                 <div className="rounded-xl border border-brand-accent bg-brand-card shadow-sm p-4 text-center border-t-4 border-t-brand-blue">
                   <div className="text-sm text-brand-blue font-bold mb-1 truncate">{formData.away_team || 'Away'} Wins</div>
-                  <div className="text-3xl font-bold text-text-primary font-mono">{formData.away_team.length + 2}</div>
+                  <div className="text-3xl font-bold text-text-primary font-mono">{result.head_to_head?.away_team_wins ?? 0}</div>
                 </div>
               </div>
               
               <div className="col-span-1 md:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-6 mt-4">
                 <div className="flex items-center justify-between p-4 rounded-xl border border-brand-accent bg-brand-bg">
                   <div className="text-text-secondary font-medium">Avg Goals Scored</div>
-                  <div className="font-mono font-bold text-brand-green text-xl">{(2 + Math.random()).toFixed(2)}</div>
+                  <div className="font-mono font-bold text-brand-green text-xl">{(result.head_to_head?.avg_goals_scored ?? 0).toFixed(2)}</div>
                 </div>
                 <div className="flex items-center justify-between p-4 rounded-xl border border-brand-accent bg-brand-bg">
                   <div className="text-text-secondary font-medium">Most Common Result</div>
-                  <div className="font-mono font-bold text-text-primary text-xl">1-1 Draw</div>
+                  <div className="font-mono font-bold text-text-primary text-xl">{result.head_to_head?.most_common_result ?? 'No matches'}</div>
                 </div>
               </div>
             </div>
@@ -326,4 +349,3 @@ export function MatchPrediction() {
     </div>
   );
 }
-
