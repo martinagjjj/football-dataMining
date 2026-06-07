@@ -1,0 +1,11 @@
+antecedents,consequents,support,confidence,lift,explanation,support_percent,confidence_percent
+"home_advantage, high_scoring",home_win,0.21687700280887764,0.6214714884933682,1.291216078797211,"If home_advantage, high_scoring happens, then home_win is likely to happen.",21.687700280887764,62.14714884933682
+"home_win, neutral_venue",high_scoring,0.07109229734541282,0.6024136775058665,1.2250370495829275,"If home_win, neutral_venue happens, then high_scoring is likely to happen.",7.109229734541282,60.24136775058665
+home_win,home_advantage,0.3632946947818175,0.754808482656584,1.0549789337080715,"If home_win happens, then home_advantage is likely to happen.",36.32946947818175,75.4808482656584
+"home_win, high_scoring",home_advantage,0.21687700280887764,0.7531254293172139,1.0526265676998185,"If home_win, high_scoring happens, then home_advantage is likely to happen.",21.687700280887764,75.3125429317214
+"home_win, low_scoring",home_advantage,0.08212999960438343,0.7432867883995703,1.038875319346195,"If home_win, low_scoring happens, then home_advantage is likely to happen.",8.212999960438342,74.32867883995704
+low_scoring,home_advantage,0.19654231119199272,0.717815344603381,1.0032744520619112,"If low_scoring happens, then home_advantage is likely to happen.",19.654231119199274,71.78153446033811
+"low_scoring, draw_match",home_advantage,0.062309609526446964,0.7168866636322258,1.0019764554399653,"If low_scoring, draw_match happens, then home_advantage is likely to happen.",6.230960952644696,71.68866636322258
+draw_match,home_advantage,0.16544684891403252,0.7101375445746306,0.9925433626880253,"If draw_match happens, then home_advantage is likely to happen.",16.544684891403254,71.01375445746307
+high_scoring,home_advantage,0.3489733750049452,0.7096540627514079,0.9918676109575525,"If high_scoring happens, then home_advantage is likely to happen.",34.897337500494515,70.96540627514078
+"away_win, low_scoring",home_advantage,0.05210270206116232,0.6820300362506473,0.9532581269730501,"If away_win, low_scoring happens, then home_advantage is likely to happen.",5.210270206116232,68.20300362506472
