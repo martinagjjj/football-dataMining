@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import axios from 'axios';
 import { Brain, Swords, MapPin, Trophy, ShieldAlert, Loader2 } from 'lucide-react';
@@ -25,7 +26,7 @@ export function MatchPrediction() {
     return tournament;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
@@ -75,7 +76,7 @@ export function MatchPrediction() {
     <div className="mx-auto max-w-5xl space-y-8">
       <div className="flex flex-col gap-2 text-center">
         <h1 className="font-display text-4xl font-bold tracking-tight">Machine Learning Match Engine</h1>
-        <p className="text-text-secondary max-w-2xl mx-auto">Simulate match conditions through our trained Random Forest model. Generates comparative deep metrics and full-time probability profiles.</p>
+        <p className="text-text-secondary max-w-2xl mx-auto">Analyze match conditions with the trained Random Forest model. Generates comparative deep metrics and full-time probability profiles.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -184,7 +185,7 @@ export function MatchPrediction() {
                   ) : (
                     <>
                       <Brain className="h-5 w-5 text-white group-hover:animate-pulse group-hover:text-brand-bg" />
-                      <span className="text-white group-hover:text-brand-bg">Initiate Monte Carlo Simulation</span>
+                      <span className="text-white group-hover:text-brand-bg">Run Random Forest Prediction</span>
                     </>
                   )}
                 </div>
@@ -221,7 +222,7 @@ export function MatchPrediction() {
                   <Brain className="h-16 w-16 opacity-30" />
                 </div>
                 <div className="space-y-1">
-                  <p className="font-medium">Awaiting simulation parameters</p>
+                  <p className="font-medium">Awaiting match inputs</p>
                   <p className="text-sm opacity-70">Enter variables to trigger model inference</p>
                 </div>
               </motion.div>
