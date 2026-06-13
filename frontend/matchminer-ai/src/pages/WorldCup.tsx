@@ -11,7 +11,7 @@ type AnalyticsData = {
   goldenBoot: any[];
 };
 
-type SimulationResult = {
+type ProjectionResult = {
   champion: string;
   probabilities: { name: string; chance: number; color: string }[];
   logs: string[];
@@ -26,9 +26,9 @@ export function WorldCup() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
 
-  const [isSimulating, setIsSimulating] = useState(false);
+  const [isCalculating, setIsCalculating] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [result, setResult] = useState<SimulationResult | null>(null);
+  const [result, setResult] = useState<ProjectionResult | null>(null);
 
   useEffect(() => {
     axios.get('/api/worldcup/analytics').then(res => {
@@ -37,8 +37,8 @@ export function WorldCup() {
     });
   }, []);
 
-  const runSimulation = () => {
-    setIsSimulating(true);
+  const runProjection = () => {
+    setIsCalculating(true);
     setProgress(0);
     setResult(null);
 
@@ -46,7 +46,7 @@ export function WorldCup() {
       setProgress(p => {
         if (p >= 100) {
           clearInterval(interval);
-          finalizeSimulation();
+          finalizeProjection();
           return 100;
         }
         return p + 10;
@@ -54,14 +54,14 @@ export function WorldCup() {
     }, 150);
   };
 
-  const finalizeSimulation = async () => {
+  const finalizeProjection = async () => {
     try {
       const res = await axios.post('/api/worldcup/simulate');
       setResult(res.data);
     } catch (e) {
       console.error(e);
     }
-    setIsSimulating(false);
+    setIsCalculating(false);
   };
 
   if (loadingAnalytics || !data) {
@@ -221,32 +221,32 @@ export function WorldCup() {
               2026 World Cup Edition
             </div>
             <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight">
-              Monte Carlo Tournament Simulator
+              Tournament Strength Projection
             </h1>
             <p className="text-text-secondary text-lg">
-              Project the 2026 World Cup outcome by running our Random Forest model across 10,000 distinct tournament bracket permutations.
+              Project the 2026 World Cup outcome from historical team strength, attack, defense, and knockout pathway estimates.
             </p>
           </div>
 
           <button
-            onClick={runSimulation}
-            disabled={isSimulating}
+            onClick={runProjection}
+            disabled={isCalculating}
             className="group relative flex-shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-green to-brand-blue p-[1px] font-medium transition-all hover:shadow-[0_0_40px_rgba(0,255,136,0.4)] disabled:opacity-50 disabled:hover:shadow-none"
           >
             <div className="flex h-full w-full items-center justify-center gap-3 rounded-[15px] bg-brand-card px-8 py-5 transition-all group-hover:bg-opacity-0 group-hover:text-brand-bg">
-              {isSimulating ? (
+              {isCalculating ? (
                 <Activity className="h-6 w-6 animate-pulse text-white group-hover:text-brand-bg" />
               ) : (
                 <Sparkles className="h-6 w-6 text-white group-hover:text-brand-bg" />
               )}
               <span className="text-lg font-bold text-white group-hover:text-brand-bg">
-                {isSimulating ? `Simulating... ${progress}%` : 'Run 10,000 Simulations'}
+                {isCalculating ? `Calculating... ${progress}%` : 'Run Tournament Projection'}
               </span>
             </div>
           </button>
         </div>
 
-        {isSimulating && (
+        {isCalculating && (
           <div className="mt-8 relative z-10">
             <div className="h-2 w-full overflow-hidden rounded-full bg-brand-bg shadow-inner border border-brand-accent">
               <motion.div 
@@ -258,9 +258,9 @@ export function WorldCup() {
             </div>
             <div className="mt-4 flex flex-col gap-2 font-mono text-sm text-text-muted">
               <AnimatePresence>
-                {progress > 10 && <motion.div initial={{opacity:0, x:-10}} animate={{opacity:1, x:0}}>- Initializing bracket combinations...</motion.div>}
-                {progress > 30 && <motion.div initial={{opacity:0, x:-10}} animate={{opacity:1, x:0}}>- Evaluating group stage differentials...</motion.div>}
-                {progress > 60 && <motion.div initial={{opacity:0, x:-10}} animate={{opacity:1, x:0}}>- Resolving knockout stage penalty shootouts...</motion.div>}
+                {progress > 10 && <motion.div initial={{opacity:0, x:-10}} animate={{opacity:1, x:0}}>- Loading candidate bracket paths...</motion.div>}
+                {progress > 30 && <motion.div initial={{opacity:0, x:-10}} animate={{opacity:1, x:0}}>- Evaluating team strength differentials...</motion.div>}
+                {progress > 60 && <motion.div initial={{opacity:0, x:-10}} animate={{opacity:1, x:0}}>- Estimating knockout stage matchups...</motion.div>}
                 {progress > 85 && <motion.div initial={{opacity:0, x:-10}} animate={{opacity:1, x:0}}>- Aggregating final probabilities...</motion.div>}
               </AnimatePresence>
             </div>
@@ -269,7 +269,7 @@ export function WorldCup() {
       </div>
 
       <AnimatePresence>
-        {result && !isSimulating && (
+        {result && !isCalculating && (
           <motion.div 
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}

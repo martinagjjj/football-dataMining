@@ -17,7 +17,7 @@ async function startServer() {
   app.post("/api/predict", (req, res) => {
     const { home_team, away_team, neutral, tournament } = req.body;
     
-    // Simulating ML Model prediction
+    // Lightweight fallback prediction for the local dashboard API.
     const outcomes = ["Home Win", "Away Win", "Draw"];
     
     // Basic heuristics for fake logic
@@ -76,9 +76,9 @@ async function startServer() {
     });
   });
 
-  // API Route: Tournament Simulation
+  // API Route: Tournament Projection
   app.post("/api/worldcup/simulate", (req, res) => {
-    // Artificial delay and complexity in real scenarios
+    // Lightweight strength projection for the dashboard.
     const teams = [
       { name: 'Brazil', power: 92, color: '#00ff88' },
       { name: 'France', power: 90, color: '#00e5ff' },
@@ -108,11 +108,11 @@ async function startServer() {
       champion: probabilities[0].name,
       probabilities,
       logs: [
-        "Initialized 10,000 tournament brackets...",
-        "Applying weather and venue (USA/MEX/CAN) modifiers...",
-        "Simulating group stage permutations...",
-        "Calculating knockout stage variance pathways...",
-        "Aggregating champion frequencies..."
+        "Loaded candidate bracket paths...",
+        "Applied team strength ratings...",
+        "Estimated group stage differentials...",
+        "Calculated knockout stage matchup paths...",
+        "Ranked projected champion probabilities..."
       ],
       bracket: {
         quarterFinals: [
